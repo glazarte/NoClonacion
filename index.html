@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>No-Clonación & Entanglement Sandbox - Herramienta Iterativa - Mgter. Ing. Gustavo Lazarte</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              cyan: '#06b6d4',
+              rose: '#f43f5e',
+              purple: '#a855f7',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              dark: '#090d16',
+              panel: '#111827',
+              border: '#1f2937'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- KaTeX CSS and JS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    .glass-panel {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+
+<body class="bg-brand-dark text-slate-100 font-sans min-h-screen flex flex-col overflow-x-hidden selection:bg-brand-rose selection:text-white">
+
+  <!-- TOP HEADER NAVBAR -->
+  <header class="h-16 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 flex items-center justify-between z-30 shrink-0">
+    <div class="flex items-center space-x-3">
+      <div class="p-2 bg-gradient-to-tr from-rose-500 via-purple-600 to-cyan-500 rounded-lg text-white font-bold flex items-center shadow-lg shadow-rose-500/20">
+        <i data-lucide="copy-slash" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h1 class="text-lg font-bold bg-gradient-to-r from-rose-400 via-purple-300 to-cyan-400 bg-clip-text text-transparent">
+          No-Clonación & Entanglement Sandbox - Herramienta Iterativa - Mgter. Ing. Gustavo Lazarte
+        </h1>
+        <p class="text-xs text-slate-400 flex items-center space-x-2">
+          <span>Laboratorio de Duplicación vs. Entrelazamiento</span>
+          <span class="inline-block w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+          <span>Teorema de Wootters-Zurek</span>
+        </p>
+      </div>
+    </div>
+
+    <!-- Presets & Modal Triggers -->
+    <div class="flex items-center space-x-2">
+      <div class="hidden lg:flex items-center space-x-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs">
+        <span class="px-2 text-slate-400 font-medium">Presets:</span>
+        <button onclick="applyPreset('plus')" class="px-2 py-1 hover:bg-slate-800 rounded transition font-mono text-cyan-400">|+⟩ (Superposición)</button>
+        <button onclick="applyPreset('one')" class="px-2 py-1 hover:bg-slate-800 rounded transition font-mono text-rose-400">|1⟩ (Clásico)</button>
+        <button onclick="applyPreset('zero')" class="px-2 py-1 hover:bg-slate-800 rounded transition font-mono text-emerald-400">|0⟩ (Clásico)</button>
+        <button onclick="applyPreset('theta')" class="px-2 py-1 hover:bg-slate-800 rounded transition font-mono text-purple-400">θ = 1.234 rad</button>
+        <button onclick="applyPreset('random')" class="px-2 py-1 hover:bg-slate-800 rounded transition font-mono text-amber-400">Misterio 🎲</button>
+      </div>
+
+      <button onclick="openQiskitModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-400 rounded-lg border border-slate-700 text-xs font-semibold flex items-center space-x-1.5 transition">
+        <i data-lucide="code" class="w-4 h-4"></i>
+        <span>Código Qiskit</span>
+      </button>
+
+      <button onclick="openTheoryModal()" class="px-3 py-1.5 bg-rose-900/40 hover:bg-rose-800/50 text-rose-300 rounded-lg border border-rose-700/50 text-xs font-semibold flex items-center space-x-1.5 transition">
+        <i data-lucide="book-open" class="w-4 h-4"></i>
+        <span>Demostración Teórica</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN THREE-COLUMN GRID LAYOUT -->
+  <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 overflow-y-auto">
+
+    <!-- LEFT COLUMN: CONTROLS & STATE PREPARATION (3 Cols) -->
+    <div class="lg:col-span-3 flex flex-col space-y-3">
+      
+      <!-- Panel 1: Preparación de Estado Objetivo q[0] -->
+      <div class="glass-panel rounded-xl p-4 flex flex-col space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <h2 class="text-sm font-semibold text-slate-200 flex items-center space-x-2">
+            <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i>
+            <span>Estado a Clonar |ψ⟩ (Qubit q₀)</span>
+          </h2>
+          <span class="text-[10px] bg-slate-800 text-cyan-400 px-2 py-0.5 rounded-full font-mono">Input q₀</span>
+        </div>
+
+        <!-- Slider de Ángulo Polar theta -->
+        <div class="space-y-1">
+          <div class="flex justify-between items-center text-xs">
+            <label class="text-slate-300 font-medium">Ángulo Polar (θ):</label>
+            <span id="theta-display-val" class="font-mono text-cyan-300 font-bold bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800/60">
+              1.57 rad (90.0°)
+            </span>
+          </div>
+          <input type="range" id="theta-range" min="0" max="3.1415926" step="0.01" value="1.5707963" oninput="updateTargetStateFromSliders()"
+                 class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400">
+          <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+            <span>0 (|0⟩)</span>
+            <span>π/2 (|+⟩)</span>
+            <span>π (|1⟩)</span>
+          </div>
+        </div>
+
+        <!-- Slider de Ángulo Azimutal phi -->
+        <div class="space-y-1">
+          <div class="flex justify-between items-center text-xs">
+            <label class="text-slate-300 font-medium">Fase Azimutal (φ):</label>
+            <span id="phi-display-val" class="font-mono text-purple-300 font-bold bg-purple-950/60 px-2 py-0.5 rounded border border-purple-800/60">
+              0.00 rad (0.0°)
+            </span>
+          </div>
+          <input type="range" id="phi-range" min="0" max="6.2831853" step="0.01" value="0" oninput="updateTargetStateFromSliders()"
+                 class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-purple-400">
+          <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+            <span>0</span>
+            <span>π</span>
+            <span>2π</span>
+          </div>
+        </div>
+
+        <!-- Qubit Objetivo q[1] State -->
+        <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-xs">
+          <span class="text-slate-400">Qubit Auxiliar Receptor q₁:</span>
+          <span class="px-2 py-1 bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-mono rounded font-bold">
+            Puro |0⟩
+          </span>
+        </div>
+      </div>
+
+      <!-- Panel 2: Circuito de Intento de Clonación -->
+      <div class="glass-panel rounded-xl p-4 flex flex-col space-y-3 flex-1">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <h2 class="text-sm font-semibold text-slate-200 flex items-center space-x-2">
+            <i data-lucide="cpu" class="w-4 h-4 text-rose-400"></i>
+            <span>Mecanismo de 'Clonación'</span>
+          </h2>
+          <span class="text-[10px] bg-rose-950 text-rose-300 px-2 py-0.5 rounded-full font-mono">Operador U</span>
+        </div>
+
+        <!-- Selector de Puerta/Circuito de Copia -->
+        <div class="space-y-1 text-xs">
+          <label class="text-slate-400 block mb-1">Puerta Lógica Utilizada:</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-gate-cnot" onclick="setCloningMechanism('cnot')" class="py-2 px-3 rounded-lg border font-mono text-xs flex items-center justify-center space-x-1.5 transition bg-rose-950/80 border-rose-500 text-rose-300 shadow-md">
+              <i data-lucide="git-commit" class="w-3.5 h-3.5"></i>
+              <span>CNOT(q₀→q₁)</span>
+            </button>
+            <button id="btn-gate-swap" onclick="setCloningMechanism('swap')" class="py-2 px-3 rounded-lg border font-mono text-xs flex items-center justify-center space-x-1.5 transition bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700">
+              <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+              <span>SWAP(q₀,q₁)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Diagrama interactivo de circuito -->
+        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 space-y-3 font-mono text-xs overflow-x-auto">
+          <!-- Línea q0 -->
+          <div class="flex items-center space-x-2">
+            <span class="text-cyan-400 font-bold w-8">q₀:</span>
+            <span class="px-2 py-0.5 bg-cyan-950 border border-cyan-800 rounded text-cyan-300" id="circuit-q0-prep">State Prep</span>
+            <span class="h-0.5 bg-slate-700 flex-1"></span>
+            <span class="w-6 h-6 rounded-full bg-rose-900 border-2 border-rose-400 flex items-center justify-center text-white font-bold" id="gate-node-q0">●</span>
+            <span class="h-0.5 bg-slate-700 flex-1"></span>
+            <span class="px-2 py-0.5 bg-slate-800 text-slate-400 rounded">M</span>
+          </div>
+          <!-- Línea q1 -->
+          <div class="flex items-center space-x-2">
+            <span class="text-emerald-400 font-bold w-8">q₁:</span>
+            <span class="px-2 py-0.5 bg-emerald-950 border border-emerald-800 rounded text-emerald-300">|0⟩ Blank</span>
+            <span class="h-0.5 bg-slate-700 flex-1"></span>
+            <span class="w-6 h-6 rounded-full bg-rose-900 border-2 border-rose-400 flex items-center justify-center text-rose-300 font-bold" id="gate-node-q1">⊕</span>
+            <span class="h-0.5 bg-slate-700 flex-1"></span>
+            <span class="px-2 py-0.5 bg-slate-800 text-slate-400 rounded">M</span>
+          </div>
+        </div>
+
+        <!-- Medidores de Diagnóstico (Fidelidad & Entrelazamiento) -->
+        <div class="bg-slate-900/90 p-3 rounded-lg border border-slate-800 text-xs space-y-3 flex-1 flex flex-col justify-between">
+          <div>
+            <h3 class="font-bold text-amber-300 mb-2 flex items-center space-x-1.5">
+              <i data-lucide="gauge" class="w-4 h-4"></i>
+              <span>Diagnóstico de Clonación</span>
+            </h3>
+
+            <!-- Indicador de Fidelidad de Clonación F(q0, q1) -->
+            <div class="space-y-1 mb-2">
+              <div class="flex justify-between font-mono text-[11px]">
+                <span class="text-slate-400">Fidelidad de Copia F(q₁, |ψ⟩):</span>
+                <span id="fidelity-percent" class="font-bold text-amber-400">50.0%</span>
+              </div>
+              <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
+                <div id="bar-fidelity" class="bg-gradient-to-r from-red-500 via-amber-500 to-emerald-500 h-2 transition-all duration-300" style="width: 50%"></div>
+              </div>
+            </div>
+
+            <!-- Indicador de Entrelazamiento (Concurrence / Entanglement) -->
+            <div class="space-y-1">
+              <div class="flex justify-between font-mono text-[11px]">
+                <span class="text-slate-400">Grado de Entrelazamiento:</span>
+                <span id="entanglement-percent" class="font-bold text-rose-400">100.0% (Máximo)</span>
+              </div>
+              <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
+                <div id="bar-entanglement" class="bg-gradient-to-r from-purple-500 to-rose-500 h-2 transition-all duration-300" style="width: 100%"></div>
+              </div>
+            </div>
+          </div>
+
+          <p id="cloning-diagnosis-summary" class="text-[11px] text-slate-400 leading-tight pt-2 border-t border-slate-800/80">
+            <!-- Dynamic summary text -->
+          </p>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- CENTER COLUMN: DUAL BLOCH SPHERES (5 Cols) -->
+    <div class="lg:col-span-5 flex flex-col space-y-3 min-h-[500px]">
+      
+      <div class="glass-panel rounded-xl p-2 flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+          <span class="text-xs font-bold text-slate-200">Esferas de Bloch Reducidas de Ambos Qubits</span>
+        </div>
+        <button onclick="resetBlochCameras()" class="px-2 py-1 text-slate-400 hover:text-cyan-300 text-xs flex items-center space-x-1 transition" title="Centrar Cámaras">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Centrar</span>
+        </button>
+      </div>
+
+      <!-- Container de las dos esferas de Bloch -->
+      <div class="glass-panel rounded-xl flex-1 relative overflow-hidden grid grid-cols-1 sm:grid-cols-2 min-h-[440px] divide-y sm:divide-y-0 sm:divide-x divide-slate-800">
+        
+        <!-- Esfera 1: Qubit q0 -->
+        <div id="container-bloch-q0" class="relative w-full h-full min-h-[220px]">
+          <canvas id="canvas-bloch-q0" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div class="absolute top-2 left-2 pointer-events-none bg-slate-950/80 px-2 py-0.5 rounded border border-slate-800 text-[10px] font-mono text-cyan-300 backdrop-blur">
+            Qubit q₀ (Original)
+          </div>
+          <div class="absolute bottom-2 left-2 pointer-events-none text-[10px] text-slate-400 font-mono bg-slate-950/80 p-1.5 rounded border border-slate-800 backdrop-blur">
+            Longitud Vector |r₀|: <span id="radius-q0-text" class="text-cyan-400 font-bold">0.00</span>
+          </div>
+        </div>
+
+        <!-- Esfera 2: Qubit q1 -->
+        <div id="container-bloch-q1" class="relative w-full h-full min-h-[220px]">
+          <canvas id="canvas-bloch-q1" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div class="absolute top-2 left-2 pointer-events-none bg-slate-950/80 px-2 py-0.5 rounded border border-slate-800 text-[10px] font-mono text-emerald-300 backdrop-blur">
+            Qubit q₁ (Receptor)
+          </div>
+          <div class="absolute bottom-2 left-2 pointer-events-none text-[10px] text-slate-400 font-mono bg-slate-950/80 p-1.5 rounded border border-slate-800 backdrop-blur">
+            Longitud Vector |r₁|: <span id="radius-q1-text" class="text-emerald-400 font-bold">0.00</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Banner Informativo sobre Estados Mixtos por Entrelazamiento -->
+      <div class="bg-amber-950/30 border border-amber-500/30 p-2.5 rounded-xl text-xs text-amber-200/90 flex items-start space-x-2">
+        <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+        <span>
+          <strong>Nota Física sobre la Esfera de Bloch:</strong> Cuando existe entrelazamiento máximo, los vectores individuales se contraen hacia el centro (|r| = 0.00). Esto refleja que los qubits individuales se encuentran en <strong>estados mixtos incoherentes</strong> (máxima incertidumbre local).
+        </span>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN: MATH, PROBABILITIES & HISTOGRAM (4 Cols) -->
+    <div class="lg:col-span-4 flex flex-col space-y-3">
+      
+      <!-- Panel 1: Comparativa Algebraica KaTeX -->
+      <div class="glass-panel rounded-xl p-4 flex flex-col space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <h2 class="text-sm font-semibold text-slate-200 flex items-center space-x-2">
+            <i data-lucide="binary" class="w-4 h-4 text-purple-400"></i>
+            <span>Comparativa de Estados Teóricos</span>
+          </h2>
+          <span class="text-[10px] bg-purple-950 text-purple-300 px-2 py-0.5 rounded-full font-mono">Dirac</span>
+        </div>
+
+        <!-- Renderizador Estado Real Obtenido -->
+        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
+          <span class="text-[10px] text-rose-400 font-semibold uppercase tracking-wider block mb-1">1. Estado Real Obtenido (|Ψ_real⟩):</span>
+          <div id="katex-real-state" class="text-xs text-cyan-300 overflow-x-auto py-1 min-h-[36px] flex items-center"></div>
+        </div>
+
+        <!-- Renderizador Estado Deseado (Si fuera posible clonar) -->
+        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
+          <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">2. Estado Deseado (Si existiera clon):</span>
+          <div id="katex-desired-state" class="text-xs text-slate-400 overflow-x-auto py-1 min-h-[36px] flex items-center"></div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Histograma y Simulación Monte Carlo -->
+      <div class="glass-panel rounded-xl p-4 flex flex-col space-y-3 flex-1">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <h2 class="text-sm font-semibold text-slate-200 flex items-center space-x-2">
+            <i data-lucide="bar-chart-2" class="w-4 h-4 text-cyan-400"></i>
+            <span>Simulación Probabilística (1000 Shots)</span>
+          </h2>
+        </div>
+
+        <!-- Gráfico de Comparación de Frecuencias Chart.js -->
+        <div class="bg-slate-950 p-2 rounded-lg border border-slate-800 flex-1 min-h-[180px] relative">
+          <canvas id="chart-cloning-histogram"></canvas>
+        </div>
+
+        <!-- Simulación Estadistica de Disparos -->
+        <button onclick="runMonteCarloSimulation()" class="py-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded-lg border border-slate-700 text-xs font-semibold flex items-center justify-center space-x-2 transition">
+          <i data-lucide="dices" class="w-4 h-4 text-purple-400"></i>
+          <span>Simular 1000 Disparos Experim.</span>
+        </button>
+
+        <div id="mc-results-box" class="hidden text-xs font-mono bg-slate-950 p-2 rounded border border-slate-800 grid grid-cols-2 gap-1 text-center">
+          <div>|00⟩: <span id="mc-00" class="text-cyan-400 font-bold">0</span></div>
+          <div>|01⟩: <span id="mc-01" class="text-slate-500 font-bold">0</span></div>
+          <div>|10⟩: <span id="mc-10" class="text-slate-500 font-bold">0</span></div>
+          <div>|11⟩: <span id="mc-11" class="text-rose-400 font-bold">0</span></div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- MODAL: EXPORTADOR CÓDIGO QISKIT 1.0+ -->
+  <div id="modal-qiskit" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-panel rounded-2xl max-w-2xl w-full p-5 border border-slate-700 shadow-2xl flex flex-col space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center space-x-2">
+          <i data-lucide="terminal" class="w-5 h-5 text-cyan-400"></i>
+          <h3 class="font-bold text-slate-100">Código Ejecutable Qiskit 1.0+</h3>
+        </div>
+        <button onclick="closeQiskitModal()" class="text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-300">
+        Script completo para reproducir este intento de clonación y analizar las correlaciones en Python / Google Colab:
+      </p>
+
+      <div class="relative bg-slate-950 p-3 rounded-xl border border-slate-800 font-mono text-xs overflow-x-auto max-h-80">
+        <button onclick="copyQiskitCode()" class="absolute top-3 right-3 px-2 py-1 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded text-[11px] flex items-center space-x-1 border border-slate-700 transition">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span id="copy-btn-text">Copiar</span>
+        </button>
+        <pre id="qiskit-code-block" class="text-slate-300"></pre>
+      </div>
+
+      <div class="flex justify-between items-center pt-2 border-t border-slate-800 text-xs text-slate-400">
+        <span>Requiere: <code class="text-cyan-400 font-mono">pip install qiskit qiskit-aer matplotlib</code></span>
+        <button onclick="closeQiskitModal()" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg font-semibold transition">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DEMOSTRACIÓN TEÓRICA WOOTTERS-ZUREK -->
+  <div id="modal-theory" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-panel rounded-2xl max-w-3xl w-full p-6 border border-slate-700 shadow-2xl flex flex-col space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center space-x-2">
+          <i data-lucide="book-open" class="w-5 h-5 text-rose-400"></i>
+          <h3 class="font-bold text-slate-100">Demostración Matemática por Unitariedad</h3>
+        </div>
+        <button onclick="closeTheoryModal()" class="text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs text-slate-300 leading-relaxed">
+        <div>
+          <h4 class="font-bold text-cyan-400 text-sm mb-1">1. La Hipótesis de Clonación</h4>
+          <p>
+            Supongamos que existe un operador unitario $U$ capaz de copiar cualquier estado desconocido $|\psi\rangle$ en un qubit auxiliar en estado $|0\rangle$:
+          </p>
+          <div class="bg-slate-950 p-2.5 rounded my-2 text-center text-cyan-300 border border-slate-800 font-mono" id="kt-th-eq1"></div>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-purple-400 text-sm mb-1">2. Contradicción por Preservación del Producto Interno</h4>
+          <p>
+            Tomemos dos estados distintos $|\psi\rangle$ y $|\phi\rangle$. Por unitariedad de la mecánica cuántica ($U^\dagger U = I$), el producto interno debe preservarse:
+          </p>
+          <div class="bg-slate-950 p-2.5 rounded my-2 text-center text-purple-300 border border-slate-800 font-mono" id="kt-th-eq2"></div>
+          <p>
+            Esta igualdad $x = x^2$ solo admite dos soluciones:
+          </p>
+          <ul class="list-disc pl-5 space-y-1 mt-1 text-slate-300">
+            <li><strong>$\langle\psi|\phi\rangle = 0$:</strong> Los estados son ortogonales (p. ej. $|0\rangle$ y $|1\rangle$).</li>
+            <li><strong>$\langle\psi|\phi\rangle = 1$:</strong> Los estados son exactamente el mismo.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-rose-400 text-sm mb-1">3. Conclusión Práctica para Software</h4>
+          <p>
+            No existe la operación <code>copy()</code> en cómputo cuántico. Intentar copiar superposiciones con CNOT genera **entrelazamiento máximo**, imposibilitando la clonación independiente.
+          </p>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-800 flex justify-end">
+        <button onclick="closeTheoryModal()" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg font-semibold transition">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <script>
+    /* =========================================================================
+       ESTADO GLOBAL DE LA APLICACIÓN
+       ========================================================================= */
+    const appState = {
+      targetTheta: Math.PI / 2,   // Ángulo polar theta de q0 [0, pi] (Default: |+>)
+      targetPhi: 0.0,             // Ángulo azimutal phi de q0 [0, 2pi]
+      mechanism: 'cnot',          // 'cnot' o 'swap'
+    };
+
+    // Instancias de Three.js
+    let bloch0Scene, bloch0Camera, bloch0Renderer, bloch0Controls, bloch0Vector, bloch0Point;
+    let bloch1Scene, bloch1Camera, bloch1Renderer, bloch1Controls, bloch1Vector, bloch1Point;
+    let histogramChart = null;
+
+    /* =========================================================================
+       INICIALIZACIÓN AL CARGAR PÁGINA
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      initThreeBlochQ0();
+      initThreeBlochQ1();
+      initHistogramChart();
+      updateAllVisualizations();
+      renderTheoryMath();
+
+      window.addEventListener('resize', onWindowResize);
+    });
+
+    /* =========================================================================
+       INICIALIZACIÓN THREE.JS: ESFERA DE BLOCH Q0
+       ========================================================================= */
+    function initThreeBlochQ0() {
+      const container = document.getElementById('container-bloch-q0');
+      const canvas = document.getElementById('canvas-bloch-q0');
+
+      bloch0Scene = new THREE.Scene();
+      bloch0Scene.background = new THREE.Color(0x090d16);
+
+      bloch0Camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+      bloch0Camera.position.set(3.5, 2.5, 4.5);
+
+      bloch0Renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+      bloch0Renderer.setSize(container.clientWidth, container.clientHeight, false);
+      bloch0Renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      bloch0Controls = new THREE.OrbitControls(bloch0Camera, bloch0Renderer.domElement);
+      bloch0Controls.enableDamping = true;
+
+      // Sphere & Axes
+      setupBlochEnvironment(bloch0Scene, 0x06b6d4);
+
+      // Vector Arrow
+      bloch0Vector = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), 2.0, 0x06b6d4, 0.3, 0.2);
+      bloch0Scene.add(bloch0Vector);
+
+      // Origin Point for Zero-Length Mixed States
+      const ptGeo = new THREE.SphereGeometry(0.12, 16, 16);
+      const ptMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4 });
+      bloch0Point = new THREE.Mesh(ptGeo, ptMat);
+      bloch0Point.position.set(0, 0, 0);
+      bloch0Point.visible = false;
+      bloch0Scene.add(bloch0Point);
+
+      animateBlochQ0();
+    }
+
+    function animateBlochQ0() {
+      requestAnimationFrame(animateBlochQ0);
+      bloch0Controls.update();
+      bloch0Renderer.render(bloch0Scene, bloch0Camera);
+    }
+
+    /* =========================================================================
+       INICIALIZACIÓN THREE.JS: ESFERA DE BLOCH Q1
+       ========================================================================= */
+    function initThreeBlochQ1() {
+      const container = document.getElementById('container-bloch-q1');
+      const canvas = document.getElementById('canvas-bloch-q1');
+
+      bloch1Scene = new THREE.Scene();
+      bloch1Scene.background = new THREE.Color(0x090d16);
+
+      bloch1Camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+      bloch1Camera.position.set(3.5, 2.5, 4.5);
+
+      bloch1Renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+      bloch1Renderer.setSize(container.clientWidth, container.clientHeight, false);
+      bloch1Renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      bloch1Controls = new THREE.OrbitControls(bloch1Camera, bloch1Renderer.domElement);
+      bloch1Controls.enableDamping = true;
+
+      // Sphere & Axes
+      setupBlochEnvironment(bloch1Scene, 0x10b981);
+
+      // Vector Arrow
+      bloch1Vector = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), 2.0, 0x10b981, 0.3, 0.2);
+      bloch1Scene.add(bloch1Vector);
+
+      // Origin Point for Zero-Length Mixed States
+      const ptGeo = new THREE.SphereGeometry(0.12, 16, 16);
+      const ptMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+      bloch1Point = new THREE.Mesh(ptGeo, ptMat);
+      bloch1Point.position.set(0, 0, 0);
+      bloch1Point.visible = false;
+      bloch1Scene.add(bloch1Point);
+
+      animateBlochQ1();
+    }
+
+    function animateBlochQ1() {
+      requestAnimationFrame(animateBlochQ1);
+      bloch1Controls.update();
+      bloch1Renderer.render(bloch1Scene, bloch1Camera);
+    }
+
+    function setupBlochEnvironment(scene, mainColorHex) {
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+      scene.add(ambientLight);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+      dirLight.position.set(5, 8, 5);
+      scene.add(dirLight);
+
+      const sphereR = 2.0;
+      const sphereGeo = new THREE.SphereGeometry(sphereR, 24, 24);
+      const sphereMat = new THREE.MeshPhongMaterial({
+        color: 0x1e293b,
+        transparent: true,
+        opacity: 0.2,
+        shininess: 60
+      });
+      scene.add(new THREE.Mesh(sphereGeo, sphereMat));
+
+      const wireGeo = new THREE.WireframeGeometry(sphereGeo);
+      const wireMat = new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.25 });
+      scene.add(new THREE.LineSegments(wireGeo, wireMat));
+
+      // Axes Helpers
+      const origin = new THREE.Vector3(0, 0, 0);
+      scene.add(new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), origin, sphereR + 0.3, 0xeab308, 0.15, 0.1));
+      scene.add(new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), origin, sphereR + 0.3, mainColorHex, 0.15, 0.1));
+      scene.add(new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), origin, sphereR + 0.3, 0xa855f7, 0.15, 0.1));
+    }
+
+
+    /* =========================================================================
+       CÁLCULOS CUÁNTICOS, MATRICES REDUCIDAS Y FIDELIDAD
+       ========================================================================= */
+    function computeStateData() {
+      const theta = appState.targetTheta;
+      const phi   = appState.targetPhi;
+
+      // State target q0: |psi> = a|0> + b|1>
+      // a = cos(theta/2), b = e^{i phi} sin(theta/2)
+      const a_re = Math.cos(theta / 2);
+      const a_im = 0.0;
+      const b_re = Math.cos(phi) * Math.sin(theta / 2);
+      const b_im = Math.sin(phi) * Math.sin(theta / 2);
+
+      const prob0 = a_re * a_re + a_im * a_im; // |a|^2
+      const prob1 = b_re * b_re + b_im * b_im; // |b|^2
+
+      // Vector de Bloch original de q0
+      const origBx = Math.sin(theta) * Math.cos(phi);
+      const origBy = Math.sin(theta) * Math.sin(phi);
+      const origBz = Math.cos(theta);
+
+      let realP00, realP01, realP10, realP11;
+      let q0Bx, q0By, q0Bz, q0Len;
+      let q1Bx, q1By, q1Bz, q1Len;
+      let fidelity, concurrence;
+
+      if (appState.mechanism === 'cnot') {
+        // CNOT(q0 -> q1): |Psi_real> = a|00> + b|11>
+        realP00 = prob0;
+        realP01 = 0.0;
+        realP10 = 0.0;
+        realP11 = prob1;
+
+        // Reduced Density Matrices for CNOT:
+        // rho_q0 = diag(|a|^2, |b|^2) -> Bx=0, By=0, Bz = |a|^2 - |b|^2 = cos(theta)
+        q0Bx = 0.0;
+        q0By = 0.0;
+        q0Bz = Math.cos(theta);
+        q0Len = Math.abs(q0Bz);
+
+        // rho_q1 = diag(|a|^2, |b|^2) -> Bx=0, By=0, Bz = cos(theta)
+        q1Bx = 0.0;
+        q1By = 0.0;
+        q1Bz = Math.cos(theta);
+        q1Len = Math.abs(q1Bz);
+
+        // Fidelity of q1 relative to original target |psi>:
+        // F = <psi|rho_1|psi> = |a|^4 + |b|^4
+        fidelity = prob0 * prob0 + prob1 * prob1;
+
+        // Concurrence C = 2|ab| = |sin(theta)|
+        concurrence = Math.abs(Math.sin(theta));
+      } else {
+        // SWAP(q0, q1): q1 gets target |psi>, q0 gets |0>
+        realP00 = prob0;
+        realP01 = prob1;
+        realP10 = 0.0;
+        realP11 = 0.0;
+
+        q0Bx = 0.0; q0By = 0.0; q0Bz = 1.0; q0Len = 1.0;
+        q1Bx = origBx; q1By = origBy; q1Bz = origBz; q1Len = 1.0;
+
+        fidelity = 1.0; // SWAP moves state to q1 perfectly
+        concurrence = 0.0; // Product state, no entanglement
+      }
+
+      // Ideal Independent Clones Probabilities (|psi> x |psi>):
+      // P(00)=|a|^4, P(01)=|a|^2|b|^2, P(10)=|a|^2|b|^2, P(11)=|b|^4
+      const idealP00 = prob0 * prob0;
+      const idealP01 = prob0 * prob1;
+      const idealP10 = prob0 * prob1;
+      const idealP11 = prob1 * prob1;
+
+      return {
+        a_re, a_im, b_re, b_im, prob0, prob1,
+        origBx, origBy, origBz,
+        realP00, realP01, realP10, realP11,
+        idealP00, idealP01, idealP10, idealP11,
+        q0Bx, q0By, q0Bz, q0Len,
+        q1Bx, q1By, q1Bz, q1Len,
+        fidelity, concurrence
+      };
+    }
+
+
+    /* =========================================================================
+       ACTUALIZACIÓN VISUAL INTEGRADA
+       ========================================================================= */
+    function updateAllVisualizations() {
+      const data = computeStateData();
+
+      // 1. Actualizar Esferas de Bloch
+      updateBlochVectors(data);
+
+      // 2. Actualizar Indicadores de Diagnóstico (Fidelidad / Entrelazamiento)
+      updateDiagnosticMeters(data);
+
+      // 3. Actualizar Notación KaTeX
+      updateKaTeXExpressions(data);
+
+      // 4. Actualizar Histograma Chart.js
+      updateHistogramChart(data);
+    }
+
+    function updateBlochVectors(data) {
+      const sphereR = 2.0;
+
+      // Qubit q0 Vector
+      if (bloch0Vector && bloch0Point) {
+        if (data.q0Len < 0.05) {
+          bloch0Vector.visible = false;
+          bloch0Point.visible = true;
+        } else {
+          bloch0Vector.visible = true;
+          bloch0Point.visible = false;
+          const dir0 = new THREE.Vector3(data.q0Bx, data.q0Bz, data.q0By);
+          const len0 = data.q0Len * sphereR;
+          bloch0Vector.setDirection(dir0.clone().normalize());
+          bloch0Vector.setLength(len0, 0.2, 0.15);
+        }
+        document.getElementById('radius-q0-text').innerText = data.q0Len.toFixed(2);
+      }
+
+      // Qubit q1 Vector
+      if (bloch1Vector && bloch1Point) {
+        if (data.q1Len < 0.05) {
+          bloch1Vector.visible = false;
+          bloch1Point.visible = true;
+        } else {
+          bloch1Vector.visible = true;
+          bloch1Point.visible = false;
+          const dir1 = new THREE.Vector3(data.q1Bx, data.q1Bz, data.q1By);
+          const len1 = data.q1Len * sphereR;
+          bloch1Vector.setDirection(dir1.clone().normalize());
+          bloch1Vector.setLength(len1, 0.2, 0.15);
+        }
+        document.getElementById('radius-q1-text').innerText = data.q1Len.toFixed(2);
+      }
+    }
+
+    function updateDiagnosticMeters(data) {
+      const fidPct = (data.fidelity * 100).toFixed(1);
+      const entPct = (data.concurrence * 100).toFixed(1);
+
+      document.getElementById('fidelity-percent').innerText = `${fidPct}%`;
+      document.getElementById('bar-fidelity').style.width = `${fidPct}%`;
+
+      document.getElementById('entanglement-percent').innerText = `${entPct}% (${data.concurrence > 0.8 ? 'Máximo' : data.concurrence > 0.1 ? 'Parcial' : 'Nulo'})`;
+      document.getElementById('bar-entanglement').style.width = `${entPct}%`;
+
+      const summaryBox = document.getElementById('cloning-diagnosis-summary');
+      if (appState.mechanism === 'cnot') {
+        if (data.concurrence > 0.1) {
+          summaryBox.innerHTML = `<span class="text-rose-400 font-bold">¡Falla la Clonación!</span> CNOT produjo un <strong class="text-slate-200">estado entrelazado</strong>. El qubit receptor q₁ solo alcanza ${fidPct}% de fidelidad.`;
+        } else {
+          summaryBox.innerHTML = `<span class="text-emerald-400 font-bold">Copia Clásica Exitosa:</span> Como el estado inicial es una base clásica (|0⟩ o |1⟩), CNOT simula una copia perfecta sin entrelazamiento.`;
+        }
+      } else {
+        summaryBox.innerHTML = `<span class="text-amber-400 font-bold">Transferencia SWAP:</span> El estado se movió a q₁, pero el estado en q₀ se destruyó. No es duplicación.`;
+      }
+    }
+
+    function updateKaTeXExpressions(data) {
+      const realContainer = document.getElementById('katex-real-state');
+      const desiredContainer = document.getElementById('katex-desired-state');
+
+      if (!realContainer || !desiredContainer) return;
+
+      const formatNum = (n) => Math.abs(n) < 0.001 ? '0' : n.toFixed(2);
+
+      let realExpr = "";
+      if (appState.mechanism === 'cnot') {
+        realExpr = `|\\Psi_{real}\\rangle = ${formatNum(data.a_re)}|00\\rangle + ${formatNum(data.b_re)}|11\\rangle`;
+      } else {
+        realExpr = `|\\Psi_{real}\\rangle = ${formatNum(data.a_re)}|00\\rangle + ${formatNum(data.b_re)}|01\\rangle`;
+      }
+
+      const desiredExpr = `|\\Psi_{deseado}\\rangle = (${formatNum(data.a_re)}|0\\rangle + ${formatNum(data.b_re)}|1\\rangle)^{\\otimes 2}`;
+
+      try {
+        katex.render(realExpr, realContainer, { throwOnError: false });
+        katex.render(desiredExpr, desiredContainer, { throwOnError: false });
+      } catch (e) {
+        realContainer.innerText = realExpr;
+        desiredContainer.innerText = desiredExpr;
+      }
+    }
+
+
+    /* =========================================================================
+       GRÁFICO DE HISTOGRAMA CHART.JS
+       ========================================================================= */
+    function initHistogramChart() {
+      const ctx = document.getElementById('chart-cloning-histogram').getContext('2d');
+
+      histogramChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['|00⟩', '|01⟩', '|10⟩', '|11⟩'],
+          datasets: [
+            {
+              label: 'Realidad Cuántica',
+              data: [0.5, 0, 0, 0.5],
+              backgroundColor: '#f43f5e',
+              borderRadius: 4
+            },
+            {
+              label: 'Ideal (Si fuera clon)',
+              data: [0.25, 0.25, 0.25, 0.25],
+              backgroundColor: '#06b6d4',
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          scales: {
+            y: {
+              min: 0,
+              max: 1.0,
+              ticks: { color: '#64748b', font: { size: 9 } },
+              grid: { color: 'rgba(255, 255, 255, 0.05)' }
+            },
+            x: {
+              ticks: { color: '#cbd5e1', font: { size: 10, weight: 'bold' } },
+              grid: { display: false }
+            }
+          },
+          plugins: {
+            legend: {
+              labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 10 }
+            }
+          }
+        }
+      });
+    }
+
+    function updateHistogramChart(data) {
+      if (!histogramChart) return;
+
+      histogramChart.data.datasets[0].data = [data.realP00, data.realP01, data.realP10, data.realP11];
+      histogramChart.data.datasets[1].data = [data.idealP00, data.idealP01, data.idealP10, data.idealP11];
+      histogramChart.update();
+    }
+
+
+    /* =========================================================================
+       CONTROLADORES INTERACTIVOS Y PRESETS
+       ========================================================================= */
+    function updateTargetStateFromSliders() {
+      appState.targetTheta = parseFloat(document.getElementById('theta-range').value);
+      appState.targetPhi   = parseFloat(document.getElementById('phi-range').value);
+
+      const degTheta = (appState.targetTheta * 180 / Math.PI).toFixed(1);
+      const degPhi   = (appState.targetPhi * 180 / Math.PI).toFixed(1);
+
+      document.getElementById('theta-display-val').innerText = `${appState.targetTheta.toFixed(2)} rad (${degTheta}°)`;
+      document.getElementById('phi-display-val').innerText   = `${appState.targetPhi.toFixed(2)} rad (${degPhi}°)`;
+
+      updateAllVisualizations();
+    }
+
+    function applyPreset(presetType) {
+      let theta = Math.PI / 2;
+      let phi = 0.0;
+
+      if (presetType === 'plus') {
+        theta = Math.PI / 2; phi = 0.0;
+      } else if (presetType === 'one') {
+        theta = Math.PI; phi = 0.0;
+      } else if (presetType === 'zero') {
+        theta = 0.0; phi = 0.0;
+      } else if (presetType === 'theta') {
+        theta = 1.234; phi = 0.5;
+      } else if (presetType === 'random') {
+        theta = Math.random() * Math.PI;
+        phi = Math.random() * 2 * Math.PI;
+      }
+
+      document.getElementById('theta-range').value = theta;
+      document.getElementById('phi-range').value   = phi;
+
+      updateTargetStateFromSliders();
+    }
+
+    function setCloningMechanism(mech) {
+      appState.mechanism = mech;
+
+      const btnCnot = document.getElementById('btn-gate-cnot');
+      const btnSwap = document.getElementById('btn-gate-swap');
+
+      const activeClass = "py-2 px-3 rounded-lg border font-mono text-xs flex items-center justify-center space-x-1.5 transition bg-rose-950/80 border-rose-500 text-rose-300 shadow-md";
+      const inactiveClass = "py-2 px-3 rounded-lg border font-mono text-xs flex items-center justify-center space-x-1.5 transition bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700";
+
+      btnCnot.className = mech === 'cnot' ? activeClass : inactiveClass;
+      btnSwap.className = mech === 'swap' ? activeClass : inactiveClass;
+
+      document.getElementById('gate-node-q0').innerText = mech === 'cnot' ? '●' : '╳';
+      document.getElementById('gate-node-q1').innerText = mech === 'cnot' ? '⊕' : '╳';
+
+      updateAllVisualizations();
+    }
+
+    function runMonteCarloSimulation() {
+      const data = computeStateData();
+      const shots = 1000;
+      let c00 = 0, c01 = 0, c10 = 0, c11 = 0;
+
+      for (let i = 0; i < shots; i++) {
+        const rand = Math.random();
+        if (rand < data.realP00) c00++;
+        else if (rand < data.realP00 + data.realP01) c01++;
+        else if (rand < data.realP00 + data.realP01 + data.realP10) c10++;
+        else c11++;
+      }
+
+      const box = document.getElementById('mc-results-box');
+      box.classList.remove('hidden');
+      document.getElementById('mc-00').innerText = c00;
+      document.getElementById('mc-01').innerText = c01;
+      document.getElementById('mc-10').innerText = c10;
+      document.getElementById('mc-11').innerText = c11;
+    }
+
+    function resetBlochCameras() {
+      if (bloch0Camera) bloch0Camera.position.set(3.5, 2.5, 4.5);
+      if (bloch1Camera) bloch1Camera.position.set(3.5, 2.5, 4.5);
+    }
+
+    function onWindowResize() {
+      const c0 = document.getElementById('container-bloch-q0');
+      if (c0 && bloch0Camera && bloch0Renderer) {
+        bloch0Camera.aspect = c0.clientWidth / c0.clientHeight;
+        bloch0Camera.updateProjectionMatrix();
+        bloch0Renderer.setSize(c0.clientWidth, c0.clientHeight, false);
+      }
+
+      const c1 = document.getElementById('container-bloch-q1');
+      if (c1 && bloch1Camera && bloch1Renderer) {
+        bloch1Camera.aspect = c1.clientWidth / c1.clientHeight;
+        bloch1Camera.updateProjectionMatrix();
+        bloch1Renderer.setSize(c1.clientWidth, c1.clientHeight, false);
+      }
+    }
+
+
+    /* =========================================================================
+       EXPORTE A QISKIT 1.0+ SIN ERRORES DE SINTAXIS
+       ========================================================================= */
+    function openQiskitModal() {
+      const thetaVal = appState.targetTheta.toFixed(4);
+      const phiVal   = appState.targetPhi.toFixed(4);
+
+      const pythonCode = `# =====================================================================
+# EXPERIMENTO DE NO-CLONACIÓN Y ENTRELAZAMIENTO CON QISKIT 1.0+
+# Generado por No-Clonación & Entanglement Sandbox
+# =====================================================================
+import numpy as np
+from qiskit import QuantumCircuit, transpile
+from qiskit.quantum_info import Statevector
+from qiskit_aer import AerSimulator
+
+# 1. Crear circuito de 2 Qubits y 2 Bits Clásicos
+qc = QuantumCircuit(2, 2)
+
+# 2. Preparar el estado objetivo |psi> en q[0]
+theta = ${thetaVal}
+phi = ${phiVal}
+qc.ry(theta, 0)
+if phi != 0:
+    qc.rz(phi, 0)
+
+qc.barrier(label="Input |psi>")
+
+# 3. Mecanismo de 'Clonación' (${appState.mechanism.toUpperCase()})
+${appState.mechanism === 'cnot' ? 'qc.cx(0, 1)  # CNOT(control=q0, target=q1)' : 'qc.swap(0, 1) # SWAP(q0, q1)'}
+qc.barrier(label="Clon Mech")
+
+# 4. Inspeccionar el vector de estado entrelazado ANTES de medir
+sv = Statevector.from_instruction(qc)
+print("=== VECTOR DE ESTADO RESULTANTE ===")
+print(sv)
+
+# 5. Medición estadística (Monte Carlo)
+qc.measure([0, 1], [0, 1])
+
+print()
+print("=== CIRCUITO CUÁNTICO ===")
+print(qc.draw('text'))
+
+# 6. Simular disparos
+sim = AerSimulator()
+compiled_qc = transpile(qc, sim)
+counts = sim.run(compiled_qc, shots=1000).result().get_counts()
+
+print()
+print("=== RESULTADOS MEDIDOS (1000 SHOTS) ===")
+print(counts)
+`;
+
+      document.getElementById('qiskit-code-block').innerText = pythonCode;
+      document.getElementById('modal-qiskit').classList.remove('hidden');
+    }
+
+    function closeQiskitModal() {
+      document.getElementById('modal-qiskit').classList.add('hidden');
+    }
+
+    function copyQiskitCode() {
+      const textToCopy = document.getElementById('qiskit-code-block').innerText;
+      navigator.clipboard.writeText(textToCopy).then(() => {
+        const btnText = document.getElementById('copy-btn-text');
+        btnText.innerText = "¡Copiado!";
+        setTimeout(() => { btnText.innerText = "Copiar"; }, 2000);
+      });
+    }
+
+    function renderTheoryMath() {
+      const eq1 = document.getElementById('kt-th-eq1');
+      const eq2 = document.getElementById('kt-th-eq2');
+
+      if (eq1) katex.render("U(|\\psi\\rangle |0\\rangle) = |\\psi\\rangle |\\psi\\rangle", eq1, { displayMode: true, throwOnError: false });
+      if (eq2) katex.render("\\langle\\psi|\\phi\\rangle = (\\langle\\psi|\\phi\\rangle)^2", eq2, { displayMode: true, throwOnError: false });
+    }
+
+    function openTheoryModal() {
+      document.getElementById('modal-theory').classList.remove('hidden');
+      renderTheoryMath();
+    }
+
+    function closeTheoryModal() {
+      document.getElementById('modal-theory').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
